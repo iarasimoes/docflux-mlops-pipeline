@@ -5,6 +5,11 @@ Projeto final de Orquestração de Workflow • PUC Minas • Heraldo Daniel Rod
 [Relatório acadêmico em PDF](DocFlux_Academico.pdf)
 
 
+## Acesso ao vídeo
+
+Link do YouTube: https://youtu.be/tUSd4YP_IAs
+
+
 ## Problema e escopo
 
 Uma equipe recebe PDFs em uma pasta. Há cópias com nomes diferentes, documentos incompletos e arquivos ilegíveis. O objetivo é reduzir a conferência repetitiva e separar as exceções sem duplicar os resultados. O exemplo usa somente dados sintéticos, sem uma API paga. O tema escolhido é arquitetura Medalhão com ingestão incremental por conteúdo.
