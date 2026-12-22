@@ -4,9 +4,6 @@ Projeto final de Orquestração de Workflow • PUC Minas • Heraldo Daniel Rod
 
 [Relatório acadêmico em PDF](DocFlux_Academico.pdf)
 
-## Acesso ao vídeo
-
-A apresentação do grupo está em edição. O link do YouTube ficará disponível nesta seção.
 
 ## Problema e escopo
 
