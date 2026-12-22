@@ -1,0 +1,72 @@
+name: docflux-revisado
+x-base: &base
+  image: docflux-local:rev1
+  pull_policy: never
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 1.0
+  pids_limit: 200
+services:
+  mlflow:
+    <<: *base
+    working_dir: /app/registro
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command: ["mlflow","server","--host","0.0.0.0","--port","5000","--workers","1","--backend-store-uri","sqlite:////app/registro/registro.db","--artifacts-destination","/app/registro/artefatos","--allowed-hosts","mlflow:5000,127.0.0.1:*,localhost:*"]
+    volumes: ["registro:/app/registro"]
+    ports: ["127.0.0.1:15051:5000"]
+    mem_limit: 1152m
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health',timeout=3)"]
+      interval: 8s
+      timeout: 5s
+      retries: 20
+  prefect:
+    <<: *base
+    build: .
+    command: ["prefect","server","start","--host","0.0.0.0"]
+    environment:
+      PREFECT_SERVER_SERVICES_SCHEDULER_LOOP_SECONDS: "5"
+      PREFECT_UI_API_URL: http://127.0.0.1:14221/api
+      PREFECT_UI_STATIC_DIRECTORY: /tmp/docflux-prefect-ui
+    volumes: ["historico:/home/projeto/.prefect"]
+    ports: ["127.0.0.1:14221:4200"]
+    mem_limit: 850m
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:4200/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  fluxo:
+    <<: *base
+    environment:
+      PREFECT_API_URL: http://prefect:4200/api
+      DOCFLUX_ML: "1"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "1"
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "15"
+      MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
+      INTERVALO: "30"
+    command: ["sh","-ec","python documentos.py && python inicializar_ml.py && exec python fluxo.py --servir"]
+    depends_on:
+      mlflow:
+        condition: service_healthy
+        required: false
+      prefect:
+        condition: service_healthy
+    volumes: ["dados:/app/data"]
+    mem_limit: 1550m
+  painel:
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    <<: *base
+    command: ["streamlit","run","painel.py","--server.address=0.0.0.0","--server.headless=true","--server.maxUploadSize=5"]
+    volumes: ["dados:/app/data"]
+    ports: ["127.0.0.1:18512:8501"]
+    mem_limit: 768m
+    depends_on: [fluxo]
+volumes:
+  dados:
+  historico:
+  registro:
